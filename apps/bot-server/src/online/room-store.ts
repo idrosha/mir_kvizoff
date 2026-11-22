@@ -1,6 +1,7 @@
 import {
   ONLINE_ROUNDS_PER_MATCH,
   PARTY_MAX_PLAYERS,
+  applyPartySeatRewards,
   canJoinPartyRoom,
   generatePartyJoinCode,
   gradeOnlineAnswer,
@@ -16,8 +17,13 @@ import {
   type PartyRoomVisibility,
   type PlayerAnswer,
   type PublicQuestion,
+  type RewardGrant,
 } from "@mir-games/game-core";
-import type { ProgressStore } from "../progress/store.js";
+import {
+  economyFromSave,
+  persistRewardEconomy,
+  type ProgressStore,
+} from "../progress/store.js";
 import { createOnlineMatchBank } from "./bank.js";
 
 export type PartyPlayerPublic = {
@@ -51,6 +57,8 @@ export type PartyRoomPublic = {
   yourScore: number;
   yourAnsweredCurrentRound: boolean;
   leaderboard: PartyPlayerPublic[];
+  /** Loot for the viewer after the room finishes. */
+  rewards: RewardGrant[];
 };
 
 export type PartyRoomSummary = {
@@ -84,6 +92,8 @@ type RoomRecord = {
   deadlineMs: number | null;
   createdAtMs: number;
   finishedAtMs?: number;
+  rewardsByPlayer: Map<string, RewardGrant[]>;
+  lootSettled: boolean;
 };
 
 export type PartyRoomStore = {
@@ -113,7 +123,10 @@ function makeSeat(progress: ProgressStore, playerId: string): Seat {
   return {
     playerId,
     displayName: save.displayName,
-    avatar: { equipped: { ...save.avatar.equipped } },
+    avatar: {
+      characterId: save.avatar.characterId,
+      equipped: { ...save.avatar.equipped },
+    },
     answers: [],
     score: 0,
     answeredRounds: new Set(),
@@ -203,7 +216,34 @@ export function createInMemoryPartyRoomStore(options: {
         ? you.answeredRounds.has(room.roundIndex) || finished
         : false,
       leaderboard,
+      rewards: finished ? [...(room.rewardsByPlayer.get(viewerPlayerId) ?? [])] : [],
     };
+  }
+
+  function settlePartyLoot(room: RoomRecord): void {
+    if (room.lootSettled) {
+      return;
+    }
+    room.lootSettled = true;
+    const ranked = sortPartyLeaderboard(
+      [...room.seats.values()].map((s) => seatPublic(s, room.roundIndex, "finished")),
+    );
+    ranked.forEach((row, index) => {
+      const rank = index + 1;
+      const save = options.progress.getOrCreate(row.playerId);
+      const rewarded = applyPartySeatRewards(
+        economyFromSave(save),
+        room.roomId,
+        {
+          playerId: row.playerId,
+          score: row.score,
+          isHost: row.playerId === room.hostId,
+        },
+        rank,
+      );
+      persistRewardEconomy(options.progress, row.playerId, rewarded.economy);
+      room.rewardsByPlayer.set(row.playerId, rewarded.grants);
+    });
   }
 
   function maybeAutoFinish(room: RoomRecord): void {
@@ -220,6 +260,7 @@ export function createInMemoryPartyRoomStore(options: {
       room.status = "finished";
       room.finishedAtMs = nowMs();
       room.deadlineMs = null;
+      settlePartyLoot(room);
     }
   }
 
@@ -239,6 +280,8 @@ export function createInMemoryPartyRoomStore(options: {
         roomId: `party-${roomSeq}-${now.toString(36)}`,
         title,
         visibility: opts.visibility,
+        rewardsByPlayer: new Map(),
+        lootSettled: false,
         joinCode,
         status: "lobby",
         hostId,
@@ -395,6 +438,7 @@ export function createInMemoryPartyRoomStore(options: {
         room.status = "finished";
         room.finishedAtMs = nowMs();
         room.deadlineMs = null;
+        settlePartyLoot(room);
         return toPublic(room, hostId);
       }
 

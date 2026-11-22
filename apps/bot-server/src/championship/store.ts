@@ -1,8 +1,10 @@
 import {
   CHAMPIONSHIP_ENTRY_PRODUCT_ID,
+  applyChampionshipSettleRewards,
   assertValidStubChampionshipReceipt,
   championshipPeriodKey,
   createChampionshipConfig,
+  createDefaultAvatar,
   gradeOnlineAnswer,
   isChampionshipOpenOn,
   nextRoundDeadlineMs,
@@ -16,8 +18,13 @@ import {
   type OnlineMatchDefinition,
   type PlayerAnswer,
   type PublicQuestion,
+  type RewardGrant,
 } from "@mir-games/game-core";
-import type { ProgressStore } from "../progress/store.js";
+import {
+  economyFromSave,
+  persistRewardEconomy,
+  type ProgressStore,
+} from "../progress/store.js";
 import { createChampionshipBank } from "./bank.js";
 
 export type ChampionshipPlayerPublic = {
@@ -75,6 +82,8 @@ export type ChampionshipStatusPublic = {
   }>;
   winnerPlayerId: string | null;
   winnerPayout: number | null;
+  /** Loot for the viewing player after settle (if any). */
+  rewards: RewardGrant[];
 };
 
 type ActiveRun = {
@@ -97,6 +106,7 @@ type PeriodRecord = {
   status: ChampionshipPeriodStatus;
   winnerPlayerId: string | null;
   winnerPayout: number | null;
+  settleRewardsByPlayer: Map<string, RewardGrant[]>;
   audit: Array<{
     atMs: number;
     type: "entry" | "score" | "settle" | "payout";
@@ -127,13 +137,7 @@ export type ChampionshipStoreOptions = {
 };
 
 function defaultAvatar(): AvatarLoadout {
-  return {
-    equipped: {
-      shirt: "starter-shirt",
-      pants: "starter-pants",
-      shoes: "starter-shoes",
-    },
-  };
+  return createDefaultAvatar();
 }
 
 export function createInMemoryChampionshipStore(
@@ -160,6 +164,7 @@ export function createInMemoryChampionshipStore(
       status: "open",
       winnerPlayerId: null,
       winnerPayout: null,
+      settleRewardsByPlayer: new Map(),
       audit: [],
     };
     periods.set(periodKey, created);
@@ -236,6 +241,7 @@ export function createInMemoryChampionshipStore(
       leaderboard: leaderboardFor(period),
       winnerPlayerId: period.winnerPlayerId,
       winnerPayout: period.winnerPayout,
+      rewards: [...(period.settleRewardsByPlayer.get(playerId) ?? [])],
     };
   }
 
@@ -447,6 +453,30 @@ export function createInMemoryChampionshipStore(
           amount: payout,
           detail: "stub wallet credit",
         });
+      }
+
+      for (const entry of period.entries.values()) {
+        if (!entry.runFinished) {
+          continue;
+        }
+        const role = entry.playerId === winnerPlayerId ? "winner" : "finisher";
+        const save = progress.getOrCreate(entry.playerId);
+        const rewarded = applyChampionshipSettleRewards(
+          economyFromSave(save),
+          key,
+          role,
+        );
+        persistRewardEconomy(progress, entry.playerId, rewarded.economy);
+        const grants = [...rewarded.grants];
+        if (role === "winner" && payout > 0) {
+          grants.unshift({
+            kind: "money",
+            title: "Призовой фонд чемпионата",
+            reason: "championship_winner",
+            amount: payout,
+          });
+        }
+        period.settleRewardsByPlayer.set(entry.playerId, grants);
       }
 
       return statusFor(playerId);

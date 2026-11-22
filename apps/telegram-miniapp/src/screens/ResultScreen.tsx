@@ -1,10 +1,12 @@
-import type { AvatarLoadout, LevelRunResult } from "@mir-games/game-core";
+import type { AvatarLoadout, LevelRunResult, RewardGrant } from "@mir-games/game-core";
 import { AppShell, type NavTab } from "../components/AppShell";
 import { AvatarView } from "../components/AvatarView";
+import { LootReveal } from "../components/LootReveal";
 
 type Props = {
   result: LevelRunResult;
   avatar: AvatarLoadout;
+  rewards?: RewardGrant[];
   commitError?: string | null;
   totalPoints?: number;
   onMap: () => void;
@@ -16,6 +18,7 @@ type Props = {
 export function ResultScreen({
   result,
   avatar,
+  rewards = [],
   commitError,
   totalPoints = 0,
   onMap,
@@ -82,6 +85,8 @@ export function ResultScreen({
         ) : (
           <p className="ok">Прогресс сохранён на сервере</p>
         )}
+
+        <LootReveal rewards={rewards} heading="Получено" />
 
         <div className="result-actions">
           <button type="button" className="btn btn-block" onClick={onMap}>

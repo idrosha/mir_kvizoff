@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   CHAMPIONSHIP_ENTRY_PRODUCT_ID,
+  getCharacterCatalog,
   getShopCatalog,
+  previewSingleLevelRewards,
   type AvatarLoadout,
   type EquipmentSlot,
   type LevelRunResult,
@@ -182,6 +184,10 @@ export function startHttpApi(options: HttpApiOptions): Promise<{ close: () => Pr
               "shoes",
             ],
             items: getShopCatalog(),
+            characters: getCharacterCatalog(),
+            levelRewardPreviews: Array.from({ length: 10 }, (_, i) =>
+              previewSingleLevelRewards(i + 1),
+            ),
             championshipUnlocked: snap?.championshipParticipated ?? false,
           },
           corsOrigin,
@@ -198,8 +204,13 @@ export function startHttpApi(options: HttpApiOptions): Promise<{ close: () => Pr
           return;
         }
         try {
-          store.commitRun(playerId, result);
-          sendJson(res, 200, store.snapshot(playerId), corsOrigin);
+          const committed = store.commitRun(playerId, result);
+          sendJson(
+            res,
+            200,
+            { ...committed.account, rewards: committed.rewards },
+            corsOrigin,
+          );
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           sendJson(res, 409, { error: message }, corsOrigin);
@@ -273,6 +284,24 @@ export function startHttpApi(options: HttpApiOptions): Promise<{ close: () => Pr
             return;
           }
           store.unequip(playerId, slot);
+          sendJson(res, 200, store.snapshot(playerId), corsOrigin);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          sendJson(res, 409, { error: message }, corsOrigin);
+        }
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/shop/select-character") {
+        const body = await readJson(req);
+        try {
+          const playerId = requirePlayerId(body);
+          const characterId = typeof body.characterId === "string" ? body.characterId : "";
+          if (!characterId) {
+            sendJson(res, 400, { error: "characterId required" }, corsOrigin);
+            return;
+          }
+          store.selectCharacter(playerId, characterId);
           sendJson(res, 200, store.snapshot(playerId), corsOrigin);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);

@@ -44,6 +44,7 @@ export type OnlineMatchPublicDto = {
     timedOut: boolean;
   } | null;
   ratingDelta: number | null;
+  rewards: import("@mir-games/game-core").RewardGrant[];
 };
 
 export type OnlineQueueResponse = {

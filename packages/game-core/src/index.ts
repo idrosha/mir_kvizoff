@@ -30,11 +30,13 @@ export type { GameCorePorts } from "./ports.js";
 
 export type {
   AvatarLoadout,
+  CharacterDefinition,
   ChoiceOption,
   Difficulty,
   EquipmentItem,
   EquipmentSlot,
   GradedAnswer,
+  ItemRarity,
   KnowledgeDomain,
   LevelDefinition,
   LevelRecord,
@@ -43,22 +45,35 @@ export type {
   PlayerAnswer,
   Question,
   QuestionFormat,
+  RewardGrant,
+  RewardGrantKind,
   SingleChoiceQuestion,
   SinglePlayerProgress,
   TextQuestion,
+  UnlockSource,
 } from "./types.js";
 
 export {
   CATEGORY_TO_SLOT,
   COSMETIC_CATEGORIES,
   SLOT_TO_CATEGORY,
+  STARTER_CHARACTER_ID,
+  STARTER_CHARACTER_IDS,
   STARTER_ITEM_IDS,
   STARTER_MONEY_BALANCE,
+  createDefaultAvatar,
   equipOwnedItem,
+  findCharacter,
   findShopItem,
+  getCharacterCatalog,
   getShopCatalog,
+  grantCharacterIfMissing,
+  grantItemIfMissing,
+  grantUniqueLoot,
   prepareRetryForCommit,
   purchaseShopItem,
+  resolveCatalogTitle,
+  selectOwnedCharacter,
   unequipSlot,
   unlockChampionshipCosmetics,
 } from "./shop.js";
@@ -71,6 +86,33 @@ export type {
   ShopProductKind,
   ShopSection,
 } from "./shop.js";
+
+export {
+  CHAMP_CONSOLATION_ITEM,
+  CHAMP_WINNER_ITEM,
+  FIRST_CLEAR_MONEY,
+  ONLINE_DRAW_MONEY,
+  ONLINE_LOSS_MONEY,
+  ONLINE_WIN_MONEY,
+  PARTY_PARTICIPATION_MONEY,
+  PARTY_PARTICIPATION_POINTS,
+  PARTY_TOP3_MONEY,
+  PERFECT_ACCURACY,
+  PERFECT_MONEY_BONUS,
+  SINGLE_LEVEL_LOOT,
+  applyChampionshipSettleRewards,
+  applyOnlineMatchRewards,
+  applyPartySeatRewards,
+  applySingleRunRewards,
+  onlineOutcomeFromScores,
+  previewSingleLevelRewards,
+} from "./rewards.js";
+export type {
+  ApplyRewardsResult,
+  OnlineOutcome,
+  PartyRewardSeat,
+  RewardPreview,
+} from "./rewards.js";
 
 export {
   ONLINE_ROUNDS_PER_MATCH,

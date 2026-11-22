@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { AvatarLoadout, SinglePlayerProgress } from "@mir-games/game-core";
+import { previewSingleLevelRewards } from "@mir-games/game-core";
 import {
   BLOCK_SCORE_GATE,
   BLOCK_SIZE,
@@ -70,6 +71,7 @@ export function MapScreen({
     ? progress.levels[selectedLoc.levelIndex]?.completed === true
     : false;
   const currentIndexInBlock = selectedLoc ? selectedLoc.levelIndex - start + 1 : 1;
+  const levelRewards = selectedLoc ? previewSingleLevelRewards(selectedLoc.levelIndex) : null;
 
   return (
     <AppShell
@@ -207,20 +209,22 @@ export function MapScreen({
                 узел
               </div>
             </div>
-            <div className="map-rewards">
-              <div className="map-reward">
-                <span className="ms">monetization_on</span>
-                очки
+            {levelRewards ? (
+              <div className="map-rewards map-rewards-preview">
+                {levelRewards.notes.map((note) => (
+                  <div key={note} className="map-reward">
+                    <span className="ms">redeem</span>
+                    {note}
+                  </div>
+                ))}
+                {levelRewards.thematicTitle ? (
+                  <div className="map-reward map-reward-loot">
+                    <span className="ms">checkroom</span>
+                    Трофей: {levelRewards.thematicTitle}
+                  </div>
+                ) : null}
               </div>
-              <div className="map-reward">
-                <span className="ms">psychology</span>
-                30 вопр.
-              </div>
-              <div className="map-reward">
-                <span className="ms">military_tech</span>
-                прогресс
-              </div>
-            </div>
+            ) : null}
             <button
               type="button"
               className="btn btn-block"

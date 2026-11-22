@@ -1,9 +1,12 @@
 import {
   ONLINE_ROUNDS_PER_MATCH,
+  applyOnlineMatchRewards,
   applyOnlineRating,
   computeOnlineRatingDelta,
+  createDefaultAvatar,
   gradeOnlineAnswer,
   nextRoundDeadlineMs,
+  onlineOutcomeFromScores,
   toPublicQuestion,
   type AvatarLoadout,
   type GradedAnswer,
@@ -11,8 +14,13 @@ import {
   type OnlineMatchStatus,
   type PlayerAnswer,
   type PublicQuestion,
+  type RewardGrant,
 } from "@mir-games/game-core";
-import type { ProgressStore } from "../progress/store.js";
+import {
+  economyFromSave,
+  persistRewardEconomy,
+  type ProgressStore,
+} from "../progress/store.js";
 import { createOnlineMatchBank, stubOpponentAnswerForRound } from "./bank.js";
 
 export const STUB_OPPONENT_ID = "stub:bot-opponent";
@@ -42,6 +50,8 @@ export type OnlineMatchPublic = {
   opponent: OnlinePlayerPublic;
   yourLastGraded: GradedAnswer | null;
   ratingDelta: number | null;
+  /** Loot granted to the viewer when the match finishes (server-authored). */
+  rewards: RewardGrant[];
 };
 
 type Seat = {
@@ -54,6 +64,7 @@ type Seat = {
   answeredRounds: Set<number>;
   isStubOpponent: boolean;
   ratingDelta: number | null;
+  rewards: RewardGrant[];
 };
 
 type MatchRecord = {
@@ -83,13 +94,7 @@ export type MatchStore = {
 };
 
 function emptyAvatar(): AvatarLoadout {
-  return {
-    equipped: {
-      shirt: "starter-shirt",
-      pants: "starter-pants",
-      shoes: "starter-shoes",
-    },
-  };
+  return createDefaultAvatar();
 }
 
 function seatPublic(seat: Seat, roundIndex: number, matchFinished: boolean): OnlinePlayerPublic {
@@ -135,6 +140,7 @@ function toPublic(
     opponent: seatPublic(opponent, match.roundIndex, finished),
     yourLastGraded: yourLast,
     ratingDelta: you.ratingDelta,
+    rewards: finished ? [...you.rewards] : [],
   };
 }
 
@@ -165,19 +171,24 @@ export function createInMemoryMatchStore(options: {
         answeredRounds: new Set(),
         isStubOpponent: true,
         ratingDelta: null,
+        rewards: [],
       };
     }
     const save = ensurePlayer(playerId);
     return {
       playerId,
       displayName: save.displayName,
-      avatar: { equipped: { ...save.avatar.equipped } },
+      avatar: {
+        characterId: save.avatar.characterId,
+        equipped: { ...save.avatar.equipped },
+      },
       rating: save.onlineRating,
       answers: [],
       score: 0,
       answeredRounds: new Set(),
       isStubOpponent: false,
       ratingDelta: null,
+      rewards: [],
     };
   }
 
@@ -216,11 +227,27 @@ export function createInMemoryMatchStore(options: {
       const next = applyOnlineRating(a!.rating, deltaA);
       options.progress.setOnlineRating(a!.playerId, next);
       a!.rating = next;
+      const save = options.progress.getOrCreate(a!.playerId);
+      const rewarded = applyOnlineMatchRewards(
+        economyFromSave(save),
+        onlineOutcomeFromScores(a!.score, b!.score),
+        match.matchId,
+      );
+      persistRewardEconomy(options.progress, a!.playerId, rewarded.economy);
+      a!.rewards = rewarded.grants;
     }
     if (!b!.isStubOpponent) {
       const next = applyOnlineRating(b!.rating, deltaB);
       options.progress.setOnlineRating(b!.playerId, next);
       b!.rating = next;
+      const save = options.progress.getOrCreate(b!.playerId);
+      const rewarded = applyOnlineMatchRewards(
+        economyFromSave(save),
+        onlineOutcomeFromScores(b!.score, a!.score),
+        match.matchId,
+      );
+      persistRewardEconomy(options.progress, b!.playerId, rewarded.economy);
+      b!.rewards = rewarded.grants;
     }
   }
 

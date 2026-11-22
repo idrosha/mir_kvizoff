@@ -29,6 +29,7 @@ export type ChampionshipStatusDto = {
   }>;
   winnerPlayerId: string | null;
   winnerPayout: number | null;
+  rewards: import("@mir-games/game-core").RewardGrant[];
 };
 
 export type ChampionshipRunDto = {

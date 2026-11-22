@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { LevelRunResult, LevelSession } from "@mir-games/game-core";
+import type { LevelRunResult, LevelSession, RewardGrant } from "@mir-games/game-core";
 import type {
   AccountSnapshotDto,
   ChampionshipRunDto,
@@ -33,8 +33,8 @@ type Route =
   | { name: "menu" }
   | { name: "map" }
   | { name: "play"; session: LevelSession; locationTitle: string; locationArtClass: string }
-  | { name: "result"; result: LevelRunResult; commitError: string | null }
-  | { name: "shop" }
+  | { name: "result"; result: LevelRunResult; commitError: string | null; rewards?: RewardGrant[] }
+  | { name: "shop"; wardrobe?: boolean }
   | { name: "account" }
   | { name: "settings" }
   | { name: "leaders" }
@@ -47,7 +47,7 @@ type Route =
   | { name: "party-result"; room: PartyRoomPublicDto }
   | { name: "championship-lobby" }
   | { name: "championship-run"; run: ChampionshipRunDto }
-  | { name: "championship-result"; run: ChampionshipRunDto }
+  | { name: "championship-result"; run: ChampionshipRunDto; rewards?: RewardGrant[] }
   | { name: "stub"; title: string };
 
 type Props = {
@@ -175,15 +175,17 @@ export function App({ boot }: Props) {
   const finishPlay = useCallback(
     async (result: LevelRunResult) => {
       let commitError: string | null = null;
+      let rewards: RewardGrant[] | undefined;
       try {
         engine.commitRun(result);
         const snap = await progressApi.commit(player.playerId, result);
+        rewards = snap.rewards;
         applyAccount(snap);
       } catch (err) {
         commitError = err instanceof Error ? err.message : String(err);
         setProgress(engine.getProgress());
       }
-      setRoute({ name: "result", result, commitError });
+      setRoute({ name: "result", result, commitError, rewards });
     },
     [applyAccount, engine, player.playerId, progressApi],
   );
@@ -242,6 +244,8 @@ export function App({ boot }: Props) {
     return (
       <OnlineResultScreen
         match={route.match}
+        totalPoints={totalPoints}
+        onNavigate={onNavigate}
         onAgain={() => setRoute({ name: "online-lobby" })}
         onMenu={() => {
           void refreshFromServer();
@@ -275,6 +279,8 @@ export function App({ boot }: Props) {
     return (
       <PartyResultScreen
         room={route.room}
+        totalPoints={totalPoints}
+        onNavigate={onNavigate}
         onAgain={() => setRoute({ name: "party-hub" })}
         onMenu={() => {
           void refreshFromServer();
@@ -305,7 +311,16 @@ export function App({ boot }: Props) {
         playerId={player.playerId}
         championshipApi={championshipApi}
         initialRun={route.run}
-        onFinished={(run) => setRoute({ name: "championship-result", run })}
+        onFinished={(run) => {
+          void championshipApi.status(player.playerId).then(
+            (status) => {
+              setRoute({ name: "championship-result", run, rewards: status.rewards });
+            },
+            () => {
+              setRoute({ name: "championship-result", run });
+            },
+          );
+        }}
       />
     );
   }
@@ -313,6 +328,9 @@ export function App({ boot }: Props) {
     return (
       <ChampionshipResultScreen
         run={route.run}
+        rewards={route.rewards}
+        totalPoints={totalPoints}
+        onNavigate={onNavigate}
         onLobby={() => {
           void refreshFromServer();
           setRoute({ name: "championship-lobby" });
@@ -334,6 +352,7 @@ export function App({ boot }: Props) {
         onAccountChange={applyAccount}
         onBack={() => setRoute({ name: "menu" })}
         onNavigate={onNavigate}
+        initialTab={route.wardrobe ? "wardrobe" : undefined}
       />
     );
   }
@@ -349,6 +368,7 @@ export function App({ boot }: Props) {
         onNavigate={onNavigate}
         onSettings={() => setRoute({ name: "settings" })}
         onShop={() => setRoute({ name: "shop" })}
+        onWardrobe={() => setRoute({ name: "shop", wardrobe: true })}
       />
     );
   }
@@ -397,6 +417,7 @@ export function App({ boot }: Props) {
       <ResultScreen
         result={route.result}
         avatar={avatar}
+        rewards={route.rewards}
         commitError={route.commitError}
         totalPoints={totalPoints}
         onMap={() => setRoute({ name: "map" })}

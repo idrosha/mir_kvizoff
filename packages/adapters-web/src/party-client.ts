@@ -39,6 +39,7 @@ export type PartyRoomPublicDto = {
   yourScore: number;
   yourAnsweredCurrentRound: boolean;
   leaderboard: PartyPlayerPublicDto[];
+  rewards: import("@mir-games/game-core").RewardGrant[];
 };
 
 export type PartyRoomSummaryDto = {

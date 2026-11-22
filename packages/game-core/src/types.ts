@@ -75,7 +75,48 @@ export type EquipmentItem = {
 
 /** Cosmetic loadout shown on single / online / championship screens. */
 export type AvatarLoadout = {
+  /** Active character body / silhouette (required). */
+  characterId: string;
   equipped: Partial<Record<EquipmentSlot, string>>;
+};
+
+/** Item / character rarity for shop badges and loot. */
+export type ItemRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+
+/** How a character or cosmetic can be obtained. */
+export type UnlockSource =
+  | "starter"
+  | "shop"
+  | "loot_single"
+  | "loot_online"
+  | "loot_party"
+  | "championship"
+  | "level_clear";
+
+export type CharacterDefinition = {
+  id: string;
+  title: string;
+  rarity: ItemRarity;
+  pricePoints?: number;
+  priceMoney?: number;
+  unlockSource: UnlockSource;
+  /** CSS / visual key for AvatarView silhouette & tone. */
+  previewTone: string;
+  description: string;
+};
+
+export type RewardGrantKind = "points" | "money" | "item" | "character";
+
+/** Server-authored grant shown on result / loot UI. */
+export type RewardGrant = {
+  kind: RewardGrantKind;
+  title: string;
+  reason: string;
+  amount?: number;
+  itemId?: string;
+  characterId?: string;
+  rarity?: ItemRarity;
+  visualKey?: string;
 };
 
 export type LevelRecord = {

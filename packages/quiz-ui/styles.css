@@ -2297,6 +2297,523 @@ button {
   padding: 0;
 }
 
+/* —— Loot reveal —— */
+.loot-reveal {
+  margin: var(--space-md) 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  border: 1px solid var(--border);
+}
+
+.loot-reveal-heading {
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--accent-deep);
+}
+
+.loot-reveal-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+
+.loot-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  box-shadow: var(--shadow-1);
+  position: relative;
+}
+
+.loot-chip-icon {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.loot-chip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.loot-chip-title {
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.loot-chip-amount {
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.loot-chip-reason {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.rarity-badge {
+  align-self: flex-start;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+}
+
+.rarity-common,
+.rarity-badge.rarity-common {
+  background: #eef2f0;
+  color: #3d4a45;
+  border-color: #c5cec9;
+}
+
+.rarity-uncommon,
+.rarity-badge.rarity-uncommon {
+  background: #e4f0ee;
+  color: #1f4f4a;
+  border-color: #9ec5bf;
+}
+
+.rarity-rare,
+.rarity-badge.rarity-rare {
+  background: #e6eef5;
+  color: #254a63;
+  border-color: #9eb8cc;
+}
+
+.rarity-epic,
+.rarity-badge.rarity-epic {
+  background: #f0ebe4;
+  color: #5a4030;
+  border-color: #c4a98f;
+}
+
+.rarity-legendary,
+.rarity-badge.rarity-legendary {
+  background: #f4efe2;
+  color: #735a30;
+  border-color: var(--sand);
+}
+
+/* —— Shop layout —— */
+.shop-main-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: var(--space-md) 0;
+}
+
+.shop-main-tab {
+  flex: 1 1 auto;
+  min-width: 5.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.shop-main-tab.is-active {
+  background: var(--accent);
+  color: var(--on-primary);
+  border-color: var(--accent-deep);
+}
+
+.shop-card-grid,
+.wardrobe-grid {
+  list-style: none;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+
+.item-card.is-locked {
+  opacity: 0.72;
+}
+
+.item-card-art {
+  height: 3.25rem;
+  border-radius: var(--radius);
+  background: linear-gradient(145deg, var(--teal-mist), var(--sand-soft));
+  border: 1px solid var(--outline-variant);
+  position: relative;
+  overflow: hidden;
+}
+
+.item-card-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 35%;
+  background: linear-gradient(transparent, rgba(15, 86, 82, 0.08));
+}
+
+.item-card-body strong {
+  font-size: 0.9rem;
+}
+
+.item-card-desc {
+  margin: 0.15rem 0 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.item-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.shop-tryon-stage {
+  text-align: center;
+}
+
+.shop-tryon-hint {
+  margin-top: 0.35rem;
+}
+
+.wardrobe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: flex-end;
+  margin-bottom: var(--space-sm);
+}
+
+.wardrobe-source-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.wardrobe-source-filter select {
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+}
+
+.account-summary {
+  margin: var(--space-md) 0;
+}
+
+.account-character-name {
+  margin: 0 0 var(--space-md);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.account-slot-list {
+  list-style: none;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.account-slot-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-low);
+  font-size: 0.85rem;
+}
+
+.account-currencies {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.avatar-character {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.72rem;
+}
+
+.party-leaderboard {
+  list-style: none;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.party-leaderboard-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--surface-container-low);
+}
+
+.party-rank {
+  font-weight: 700;
+  color: var(--accent-deep);
+}
+
+.map-rewards-preview {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.map-reward-loot {
+  background: var(--sand-soft);
+  border-color: var(--sand);
+}
+
+/* —— Character skin tones —— */
+.avatar-figure[data-character="char-traveler"] .avatar-head {
+  background: #e2b48c;
+}
+
+.avatar-figure[data-character="char-navigator"] .avatar-head {
+  background: #cdb896;
+}
+
+.avatar-figure[data-character="char-scholar"] .avatar-head {
+  background: #d4c4ad;
+}
+
+.avatar-figure[data-character="char-merchant"] .avatar-head {
+  background: #c9a87c;
+}
+
+.avatar-figure[data-character="char-champ-guard"] .avatar-torso {
+  background: color-mix(in srgb, var(--sand) 55%, var(--accent));
+}
+
+.avatar-figure[data-character="char-shadow-courier"] .avatar-torso {
+  background: #2c3e45;
+}
+
+.avatar-figure[data-character="char-cartographer"] .avatar-torso {
+  background: #4a6b7c;
+}
+
+.avatar-figure[data-character="char-legendary-explorer"] .avatar-head {
+  background: #e8c88a;
+}
+
+.avatar-figure[data-character="char-legendary-explorer"] .avatar-torso {
+  background: linear-gradient(160deg, var(--sand), var(--accent));
+}
+
+/* —— Extended avatar item layers —— */
+.avatar-figure[data-hat="hat-explorer"] .avatar-hat,
+.avatar-figure[data-hat="hat-beret"] .avatar-hat,
+.avatar-figure[data-hat="hat-panama"] .avatar-hat {
+  display: block;
+}
+
+.avatar-figure[data-hat="hat-explorer"] .avatar-hat {
+  background: #8a6b45;
+  border-radius: 40% 40% 10% 10%;
+  width: 22px;
+  margin-left: -11px;
+}
+
+.avatar-figure[data-hat="hat-beret"] .avatar-hat {
+  background: #4a3038;
+  border-radius: 50%;
+  width: 16px;
+  height: 8px;
+  margin-left: -8px;
+  top: 0;
+}
+
+.avatar-figure[data-hat="hat-panama"] .avatar-hat {
+  background: #d9cfae;
+  border-radius: 50% 50% 30% 30%;
+}
+
+.avatar-figure[data-hat="champ-winner-crown"] .avatar-hat {
+  background: linear-gradient(180deg, #e8c566, #b8923f);
+  clip-path: polygon(0 100%, 20% 30%, 40% 100%, 50% 20%, 60% 100%, 80% 35%, 100% 100%);
+}
+
+.avatar-figure[data-glasses="glasses-aviator"] .avatar-glasses,
+.avatar-figure[data-glasses="glasses-monocle"] .avatar-glasses,
+.avatar-figure[data-glasses="glasses-round"] .avatar-glasses,
+.avatar-figure[data-glasses="loot-online-visor"] .avatar-glasses {
+  display: block;
+}
+
+.avatar-figure[data-glasses="glasses-aviator"] .avatar-glasses {
+  border: 2px solid #6a5a40;
+  border-radius: 4px;
+  background: rgba(80, 90, 100, 0.35);
+}
+
+.avatar-figure[data-shirt="starter-shirt"] .avatar-torso {
+  background: #b8c9b3;
+}
+
+.avatar-figure[data-shirt="shirt-safari"] .avatar-torso,
+.avatar-figure[data-shirt="shirt-silk"] .avatar-torso,
+.avatar-figure[data-shirt="shirt-denim"] .avatar-torso {
+  background: color-mix(in srgb, var(--accent) 40%, #6a5f4a);
+}
+
+.avatar-figure[data-pants="starter-pants"] .avatar-legs {
+  background: #4a5f6a;
+}
+
+.avatar-figure[data-shoes="starter-shoes"] .avatar-feet {
+  background: #5c4738;
+}
+
+/* item-card visual swatches */
+.item-card[data-visual="hat-explorer"] .item-card-art {
+  background: linear-gradient(135deg, #a67c52, #6d4c2f);
+}
+
+.item-card[data-visual="hat-beret"] .item-card-art {
+  background: linear-gradient(135deg, #4a3038, #2a1c22);
+}
+
+.item-card[data-visual="hat-panama"] .item-card-art {
+  background: linear-gradient(135deg, #e8dfbd, #c4b48a);
+}
+
+.item-card[data-visual="glasses-aviator"] .item-card-art {
+  background: linear-gradient(135deg, #8a9aa8, #4a5865);
+}
+
+.item-card[data-visual="glasses-monocle"] .item-card-art {
+  background: linear-gradient(135deg, #d4cfc4, #8f8a7a);
+}
+
+.item-card[data-visual="champ-winner-crown"] .item-card-art {
+  background: linear-gradient(135deg, #f0d78a, #b8882e);
+}
+
+.item-card[data-visual="champ-consolation-pin"] .item-card-art {
+  background: linear-gradient(135deg, #dce5ea, #7a8f9c);
+}
+
+.item-card[data-visual="loot-egypt-scarab"] .item-card-art,
+.item-card[data-visual="loot-italy-mask"] .item-card-art,
+.item-card[data-visual="loot-japan-fan"] .item-card-art,
+.item-card[data-visual="loot-france-beret"] .item-card-art,
+.item-card[data-visual="loot-russia-ushanka"] .item-card-art,
+.item-card[data-visual="loot-brazil-feather"] .item-card-art,
+.item-card[data-visual="loot-india-bindi"] .item-card-art,
+.item-card[data-visual="loot-china-lantern"] .item-card-art,
+.item-card[data-visual="loot-greece-olive"] .item-card-art,
+.item-card[data-visual="loot-mexico-sombrero"] .item-card-art,
+.item-card[data-visual="loot-online-visor"] .item-card-art,
+.item-card[data-visual="loot-party-host-badge"] .item-card-art,
+.item-card[data-visual="loot-party-confetti"] .item-card-art,
+.item-card[data-visual="loot-perfect-medal"] .item-card-art {
+  background: linear-gradient(145deg, var(--teal-mist), var(--secondary-fixed, #ffdeab));
+}
+
+.item-card[data-visual^="char-"] .item-card-art {
+  background: linear-gradient(160deg, var(--accent) 25%, var(--sand-soft) 100%);
+}
+
+.item-card[data-visual^="shirt-"] .item-card-art,
+.item-card[data-visual^="sweater-"] .item-card-art,
+.item-card[data-visual^="pants-"] .item-card-art,
+.item-card[data-visual^="shoes-"] .item-card-art,
+.item-card[data-visual^="accessory-"] .item-card-art,
+.item-card[data-visual^="starter-"] .item-card-art,
+.item-card[data-visual^="champ-"] .item-card-art {
+  background: linear-gradient(145deg, var(--surface-container), var(--accent) 120%);
+}
+
+.leaders-list {
+  list-style: none;
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.leaders-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-sm) var(--space-md);
+  background: color-mix(in srgb, var(--surface-container-lowest) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: leaders-fade 0.35s ease both;
+}
+
+.leaders-row:nth-child(1) {
+  animation-delay: 0.04s;
+}
+.leaders-row:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.leaders-row:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+@keyframes leaders-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.leaders-rank {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--accent-deep);
+  min-width: 2rem;
+}
+
+.leaders-meta .muted {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 @media (max-width: 420px) {
   .traveler-body {
     grid-template-columns: 1fr;

@@ -15,6 +15,7 @@ export type ShopApiClient = {
   ): Promise<AccountSnapshotDto>;
   equip(playerId: string, itemId: string): Promise<AccountSnapshotDto>;
   unequip(playerId: string, slot: EquipmentSlot): Promise<AccountSnapshotDto>;
+  selectCharacter(playerId: string, characterId: string): Promise<AccountSnapshotDto>;
   confirmReceipt(
     playerId: string,
     receipt: { provider: string; receiptId: string; productId: string },
@@ -75,6 +76,14 @@ export function createShopApiClient(apiBaseUrl: string): ShopApiClient {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ playerId, slot }),
+      });
+      return parseAccount(res);
+    },
+    async selectCharacter(playerId, characterId) {
+      const res = await fetch(`${apiBaseUrl}/api/shop/select-character`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId, characterId }),
       });
       return parseAccount(res);
     },

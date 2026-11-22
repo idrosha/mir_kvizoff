@@ -69,6 +69,27 @@ Optional bot UX: set `TELEGRAM_BOT_TOKEN` or `TELEGRAM_BOT_TOKEN_MQ` in root `.e
 - [ ] **Настройки**: language + sound persist (server + local StoragePort cache)
 - [ ] Avatar remains visible across single / online / championship
 
+## Characters / wardrobe / unequip
+
+- [ ] Стартовый персонаж **Путешественник** (`char-traveler`) активен на новом аккаунте
+- [ ] Вкладка **Персонажи**: купить Навигатора/Учёного/Купца за очки или stub money → **выбрать** меняет силуэт везде (меню, карта, матч, лидеры, результаты)
+- [ ] Нельзя купить повторно уже owned character; loot/champ characters не покупаются в магазине
+- [ ] Вкладка **Одежда**: ≥3 вещи на категорию; live try-on на крупном `AvatarView`
+- [ ] **Надеть** / **снять** (unequip) работает для owned cosmetics; unowned нельзя экипировать
+- [ ] Вкладка **Гардероб**: все owned items + characters сеткой с превью; фильтры надето / все
+- [ ] На **Аккаунте**: активный персонаж, слоты экипа русскими названиями, summary инвентаря, CTA в гардероб
+- [ ] Сырые `itemId` не показываются игроку (только title / aria)
+
+## Loot by mode
+
+- [ ] **Карта**: detail выбранного узла показывает реальные превью наград (деньги first-clear + тематический предмет страны)
+- [ ] **Сингл Result**: блок «Получено» — очки; first clear → money + thematic item; ≥90% → бонус; 100% → legendary explorer (один раз)
+- [ ] Повторный проход того же уровня: без уникального лута (только очки) + нужен retry credit
+- [ ] **Online Result**: победа → money + cosmetic/character chance; ничья/поражение → малый money; loot не дублируется на повторном poll
+- [ ] **Party Result**: participation money/points всем; топ-3 усиленный лут; хосту значок ведущего
+- [ ] **Championship Result / settle**: winner crown + prize pool; finishers — consolation pin; entry unlocks championship shop + Страж чемпионата
+- [ ] Все награды приходят с сервера в `rewards[]`; клиент только отображает
+
 ## Bot `/start` + WebApp entry
 
 - [ ] With `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_TOKEN_MQ` **and** HTTPS `MINIAPP_URL`: `/start` shows inline WebApp button; chat menu **Играть** opens Mini App

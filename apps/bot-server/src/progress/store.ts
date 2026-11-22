@@ -1,19 +1,25 @@
 import {
   ONLINE_RATING_START,
   applyLevelResult,
+  applySingleRunRewards,
+  createDefaultAvatar,
   createEmptyProgress,
   equipOwnedItem,
   isBlockUnlocked,
   isLevelUnlocked,
   prepareRetryForCommit,
   purchaseShopItem,
+  selectOwnedCharacter,
   unequipSlot,
   unlockChampionshipCosmetics,
+  STARTER_CHARACTER_IDS,
   STARTER_ITEM_IDS,
   STARTER_MONEY_BALANCE,
   type AvatarLoadout,
   type EquipmentSlot,
   type LevelRunResult,
+  type PlayerEconomy,
+  type RewardGrant,
   type ShopCurrency,
   type SinglePlayerProgress,
 } from "@mir-games/game-core";
@@ -33,6 +39,7 @@ export type PlayerSave = {
   /** Stub money units — no real payment secrets. */
   moneyBalance: number;
   ownedItemIds: string[];
+  ownedCharacterIds: string[];
   retryCredits: number;
   /** How many paid/second attempts were consumed. */
   secondAttemptCount: number;
@@ -43,6 +50,8 @@ export type PlayerSave = {
   settings: PlayerSettings;
   /** Idempotency set for stub payment receipts. */
   processedReceiptIds: string[];
+  /** Idempotency keys for unique loot grants. */
+  grantedLootKeys: string[];
   updatedAtMs: number;
 };
 
@@ -54,6 +63,7 @@ export type AccountSnapshot = {
   totalPoints: number;
   moneyBalance: number;
   ownedItemIds: string[];
+  ownedCharacterIds: string[];
   retryCredits: number;
   secondAttemptCount: number;
   championshipParticipated: boolean;
@@ -72,15 +82,23 @@ export type LeaderboardEntry = {
   onlineRating: number;
   totalPoints: number;
   levelsCompleted: number;
+  avatar?: AvatarLoadout;
+};
+
+export type CommitRunResult = {
+  save: PlayerSave;
+  rewards: RewardGrant[];
+  account: AccountSnapshot;
 };
 
 export type ProgressStore = {
   getOrCreate(playerId: string, displayName?: string): PlayerSave;
-  commitRun(playerId: string, result: LevelRunResult): PlayerSave;
+  commitRun(playerId: string, result: LevelRunResult): CommitRunResult;
   setAvatar(playerId: string, avatar: AvatarLoadout): PlayerSave;
   buyItem(playerId: string, itemId: string, currency: ShopCurrency): PlayerSave;
   equipItem(playerId: string, itemId: string): PlayerSave;
   unequip(playerId: string, slot: EquipmentSlot): PlayerSave;
+  selectCharacter(playerId: string, characterId: string): PlayerSave;
   updateProfile(playerId: string, displayName: string): PlayerSave;
   updateSettings(playerId: string, settings: Partial<PlayerSettings>): PlayerSave;
   confirmStubReceipt(
@@ -91,17 +109,24 @@ export type ProgressStore = {
   markChampionshipParticipated(playerId: string): PlayerSave;
   getOnlineRating(playerId: string): number;
   setOnlineRating(playerId: string, rating: number): PlayerSave;
+  /** Apply economy mutation from mode reward tables (online/party/champ). */
+  applyEconomyPatch(
+    playerId: string,
+    patch: {
+      totalPoints?: number;
+      moneyBalance?: number;
+      ownedItemIds?: string[];
+      ownedCharacterIds?: string[];
+      grantedLootKeys?: string[];
+      championshipParticipated?: boolean;
+      avatar?: AvatarLoadout;
+      secondAttemptCount?: number;
+      retryCredits?: number;
+    },
+  ): PlayerSave;
   snapshot(playerId: string): AccountSnapshot;
   /** Online rating ladder for the Leaders screen (server source of truth). */
   listLeaderboard(limit?: number): LeaderboardEntry[];
-};
-
-const DEFAULT_AVATAR: AvatarLoadout = {
-  equipped: {
-    shirt: "starter-shirt",
-    pants: "starter-pants",
-    shoes: "starter-shoes",
-  },
 };
 
 const DEFAULT_SETTINGS: PlayerSettings = {
@@ -128,10 +153,14 @@ function toSnapshot(save: PlayerSave): AccountSnapshot {
     playerId: save.playerId,
     displayName: save.displayName,
     progress: save.progress,
-    avatar: save.avatar,
+    avatar: {
+      characterId: save.avatar.characterId,
+      equipped: { ...save.avatar.equipped },
+    },
     totalPoints: save.totalPoints,
     moneyBalance: save.moneyBalance,
     ownedItemIds: [...save.ownedItemIds],
+    ownedCharacterIds: [...save.ownedCharacterIds],
     retryCredits: save.retryCredits,
     secondAttemptCount: save.secondAttemptCount,
     championshipParticipated: save.championshipParticipated,
@@ -141,26 +170,56 @@ function toSnapshot(save: PlayerSave): AccountSnapshot {
   };
 }
 
-function economyFromSave(save: PlayerSave) {
+export function economyFromSave(save: PlayerSave): PlayerEconomy {
   return {
     totalPoints: save.totalPoints,
     moneyBalance: save.moneyBalance,
     ownedItemIds: save.ownedItemIds,
+    ownedCharacterIds: save.ownedCharacterIds,
     retryCredits: save.retryCredits,
     championshipParticipated: save.championshipParticipated,
     avatar: save.avatar,
     secondAttemptCount: save.secondAttemptCount,
+    grantedLootKeys: save.grantedLootKeys,
   };
+}
+
+/** Persist a reward-table economy mutation onto the player save. */
+export function persistRewardEconomy(
+  store: ProgressStore,
+  playerId: string,
+  economy: PlayerEconomy,
+): void {
+  store.applyEconomyPatch(playerId, {
+    totalPoints: economy.totalPoints,
+    moneyBalance: economy.moneyBalance,
+    ownedItemIds: economy.ownedItemIds,
+    ownedCharacterIds: economy.ownedCharacterIds,
+    grantedLootKeys: economy.grantedLootKeys,
+    retryCredits: economy.retryCredits,
+    championshipParticipated: economy.championshipParticipated,
+    avatar: economy.avatar,
+    secondAttemptCount: economy.secondAttemptCount,
+  });
 }
 
 function applyEconomy(save: PlayerSave, economy: ReturnType<typeof economyFromSave>): void {
   save.totalPoints = economy.totalPoints;
   save.moneyBalance = economy.moneyBalance;
   save.ownedItemIds = economy.ownedItemIds;
+  save.ownedCharacterIds = economy.ownedCharacterIds;
   save.retryCredits = economy.retryCredits;
   save.championshipParticipated = economy.championshipParticipated;
   save.avatar = economy.avatar;
   save.secondAttemptCount = economy.secondAttemptCount;
+  save.grantedLootKeys = economy.grantedLootKeys;
+}
+
+function normalizeAvatar(avatar: AvatarLoadout): AvatarLoadout {
+  return {
+    characterId: avatar.characterId || createDefaultAvatar().characterId,
+    equipped: { ...avatar.equipped },
+  };
 }
 
 /** In-memory server store — source of truth for progress / shop / account. */
@@ -173,22 +232,34 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
       if (displayName && !existing.displayName) {
         existing.displayName = displayName;
       }
+      // Migrate older saves missing character fields.
+      if (!existing.avatar.characterId) {
+        existing.avatar = normalizeAvatar(existing.avatar);
+      }
+      if (!existing.ownedCharacterIds) {
+        existing.ownedCharacterIds = [...STARTER_CHARACTER_IDS];
+      }
+      if (!existing.grantedLootKeys) {
+        existing.grantedLootKeys = [];
+      }
       return existing;
     }
     const created: PlayerSave = {
       playerId,
       displayName,
       progress: createEmptyProgress(),
-      avatar: { equipped: { ...DEFAULT_AVATAR.equipped } },
+      avatar: createDefaultAvatar(),
       totalPoints: 0,
       moneyBalance: STARTER_MONEY_BALANCE,
       ownedItemIds: [...STARTER_ITEM_IDS],
+      ownedCharacterIds: [...STARTER_CHARACTER_IDS],
       retryCredits: 0,
       secondAttemptCount: 0,
       championshipParticipated: false,
       onlineRating: ONLINE_RATING_START,
       settings: { ...DEFAULT_SETTINGS },
       processedReceiptIds: [],
+      grantedLootKeys: [],
       updatedAtMs: nowMs(),
     };
     byPlayer.set(playerId, created);
@@ -205,6 +276,7 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
       }
 
       const prevAttempts = save.progress.levels[result.levelIndex]?.attemptCount ?? 0;
+      const wasAlreadyCompleted = save.progress.levels[result.levelIndex]?.completed === true;
       const retry = prepareRetryForCommit(economyFromSave(save), prevAttempts);
       if (!retry.ok) {
         throw new Error(retry.reason);
@@ -213,21 +285,33 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
 
       save.progress = applyLevelResult(save.progress, result.levelIndex, result.score);
       save.totalPoints += result.score;
+
+      const rewarded = applySingleRunRewards(economyFromSave(save), result, {
+        wasAlreadyCompleted,
+      });
+      applyEconomy(save, rewarded.economy);
       save.updatedAtMs = nowMs();
 
       void isBlockUnlocked(save.progress, 0);
 
-      return save;
+      return {
+        save,
+        rewards: rewarded.grants,
+        account: toSnapshot(save),
+      };
     },
     setAvatar(playerId, avatar) {
       const save = getOrCreate(playerId);
-      // Only allow equipping owned items via dedicated equip path; raw set keeps owned check soft.
-      for (const itemId of Object.values(avatar.equipped)) {
+      const next = normalizeAvatar(avatar);
+      if (!save.ownedCharacterIds.includes(next.characterId)) {
+        throw new Error(`Cannot select unowned character: ${next.characterId}`);
+      }
+      for (const itemId of Object.values(next.equipped)) {
         if (itemId && !save.ownedItemIds.includes(itemId)) {
           throw new Error(`Cannot equip unowned item: ${itemId}`);
         }
       }
-      save.avatar = avatar;
+      save.avatar = next;
       save.updatedAtMs = nowMs();
       return save;
     },
@@ -254,6 +338,16 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
     unequip(playerId, slot) {
       const save = getOrCreate(playerId);
       const result = unequipSlot(economyFromSave(save), slot);
+      if (!result.ok) {
+        throw new Error(result.reason);
+      }
+      applyEconomy(save, result.economy);
+      save.updatedAtMs = nowMs();
+      return save;
+    },
+    selectCharacter(playerId, characterId) {
+      const save = getOrCreate(playerId);
+      const result = selectOwnedCharacter(economyFromSave(save), characterId);
       if (!result.ok) {
         throw new Error(result.reason);
       }
@@ -330,6 +424,26 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
       save.updatedAtMs = nowMs();
       return save;
     },
+    applyEconomyPatch(playerId, patch) {
+      const save = getOrCreate(playerId);
+      if (patch.totalPoints !== undefined) save.totalPoints = patch.totalPoints;
+      if (patch.moneyBalance !== undefined) save.moneyBalance = patch.moneyBalance;
+      if (patch.ownedItemIds !== undefined) save.ownedItemIds = [...patch.ownedItemIds];
+      if (patch.ownedCharacterIds !== undefined) {
+        save.ownedCharacterIds = [...patch.ownedCharacterIds];
+      }
+      if (patch.grantedLootKeys !== undefined) save.grantedLootKeys = [...patch.grantedLootKeys];
+      if (patch.championshipParticipated !== undefined) {
+        save.championshipParticipated = patch.championshipParticipated;
+      }
+      if (patch.avatar !== undefined) save.avatar = normalizeAvatar(patch.avatar);
+      if (patch.secondAttemptCount !== undefined) {
+        save.secondAttemptCount = patch.secondAttemptCount;
+      }
+      if (patch.retryCredits !== undefined) save.retryCredits = patch.retryCredits;
+      save.updatedAtMs = nowMs();
+      return save;
+    },
     snapshot(playerId) {
       return toSnapshot(getOrCreate(playerId));
     },
@@ -344,6 +458,10 @@ export function createInMemoryProgressStore(nowMs: () => number = () => Date.now
           onlineRating: save.onlineRating,
           totalPoints: save.totalPoints,
           levelsCompleted: stats.levelsCompleted,
+          avatar: {
+            characterId: save.avatar.characterId,
+            equipped: { ...save.avatar.equipped },
+          },
         });
       }
       rows.sort((a, b) => {

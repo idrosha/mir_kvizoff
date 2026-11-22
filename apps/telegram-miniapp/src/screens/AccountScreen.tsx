@@ -1,7 +1,18 @@
 import { useState } from "react";
 import type { AccountSnapshotDto, ShopApiClient } from "@mir-games/adapters-telegram";
+import { resolveCatalogTitle } from "@mir-games/game-core";
 import { AppShell, type NavTab } from "../components/AppShell";
 import { AvatarView } from "../components/AvatarView";
+
+const SLOT_LABELS: Record<string, string> = {
+  hat: "Шляпа",
+  glasses: "Очки",
+  shirt: "Рубашка",
+  sweater: "Кофта",
+  accessory: "Аксессуар",
+  pants: "Штаны",
+  shoes: "Обувь",
+};
 
 type Props = {
   playerId: string;
@@ -13,6 +24,7 @@ type Props = {
   onNavigate: (tab: NavTab) => void;
   onSettings?: () => void;
   onShop?: () => void;
+  onWardrobe?: () => void;
 };
 
 export function AccountScreen({
@@ -24,10 +36,16 @@ export function AccountScreen({
   onNavigate,
   onSettings,
   onShop,
+  onWardrobe,
 }: Props) {
   const [nameDraft, setNameDraft] = useState(account.displayName ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const equippedSlots = Object.entries(account.avatar.equipped).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].length > 0,
+  );
+  const characterTitle = resolveCatalogTitle(account.avatar.characterId);
 
   async function saveProfile(): Promise<void> {
     setBusy(true);
@@ -67,6 +85,43 @@ export function AccountScreen({
           <AvatarView loadout={account.avatar} size="lg" label={account.displayName ?? "Игрок"} />
         </div>
 
+        <div className="account-summary">
+          <h2 className="section-title">Персонаж</h2>
+          <p className="account-character-name">{characterTitle}</p>
+          <h2 className="section-title">Экипировка</h2>
+          <ul className="account-slot-list">
+            {equippedSlots.length === 0 ? (
+              <li className="muted">Слоты пусты</li>
+            ) : (
+              equippedSlots.map(([slot, itemId]) => (
+                <li key={slot}>
+                  <span>{SLOT_LABELS[slot] ?? slot}</span>
+                  <strong>{resolveCatalogTitle(itemId)}</strong>
+                </li>
+              ))
+            )}
+          </ul>
+          <h2 className="section-title">Коллекция</h2>
+          <p className="subtitle">
+            {account.ownedItemIds.length} предметов · {account.ownedCharacterIds.length} персонажей
+          </p>
+        </div>
+
+        <div className="bento account-currencies">
+          <div className="bento-card">
+            <dt>Очки</dt>
+            <dd>{account.totalPoints}</dd>
+          </div>
+          <div className="bento-card">
+            <dt>Деньги</dt>
+            <dd>{account.moneyBalance}</dd>
+          </div>
+          <div className="bento-card">
+            <dt>Попытки</dt>
+            <dd>{account.retryCredits}</dd>
+          </div>
+        </div>
+
         {error ? <p className="error-banner">{error}</p> : null}
 
         <label className="field">
@@ -86,17 +141,6 @@ export function AccountScreen({
         >
           Сохранить профиль
         </button>
-
-        <div className="bento">
-          <div className="bento-card">
-            <dt>Очки</dt>
-            <dd>{account.totalPoints}</dd>
-          </div>
-          <div className="bento-card">
-            <dt>Попытки</dt>
-            <dd>{account.retryCredits}</dd>
-          </div>
-        </div>
 
         <h2 className="section-title">Статистика</h2>
         <dl className="stats-grid">
@@ -120,10 +164,6 @@ export function AccountScreen({
             <dt>Онлайн-рейтинг</dt>
             <dd>{account.onlineRating ?? "—"}</dd>
           </div>
-          <div>
-            <dt>Деньги (stub)</dt>
-            <dd>{account.moneyBalance}</dd>
-          </div>
         </dl>
 
         <ul className="settings-list">
@@ -136,11 +176,30 @@ export function AccountScreen({
             >
               <div className="settings-row-main">
                 <div className="settings-row-icon">
+                  <span className="ms">storefront</span>
+                </div>
+                <div>
+                  <strong>В магазин</strong>
+                  <p className="subtitle">Персонажи и экипировка</p>
+                </div>
+              </div>
+              <span className="ms">chevron_right</span>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className="settings-row"
+              style={{ width: "100%", border: 0, background: "var(--surface-container-lowest)" }}
+              onClick={() => (onWardrobe ? onWardrobe() : onShop ? onShop() : onNavigate("shop"))}
+            >
+              <div className="settings-row-main">
+                <div className="settings-row-icon">
                   <span className="ms">checkroom</span>
                 </div>
                 <div>
-                  <strong>В гардероб</strong>
-                  <p className="subtitle">Примерка и покупка</p>
+                  <strong>Гардероб</strong>
+                  <p className="subtitle">Коллекция и фильтры</p>
                 </div>
               </div>
               <span className="ms">chevron_right</span>

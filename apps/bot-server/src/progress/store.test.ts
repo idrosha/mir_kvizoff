@@ -42,6 +42,47 @@ describe("ProgressStore shop + account", () => {
     assert.equal(after.stats.totalAttempts, 2);
   });
 
+  it("grants first-clear loot once and keeps character starter", () => {
+    const store = createInMemoryProgressStore(() => 1);
+    const playerId = "demo:loot";
+    store.getOrCreate(playerId);
+    const snap0 = store.snapshot(playerId);
+    assert.ok(snap0.ownedCharacterIds.includes("char-traveler"));
+    assert.equal(snap0.avatar.characterId, "char-traveler");
+
+    const first = store.commitRun(playerId, {
+      levelIndex: 1,
+      totalQuestions: 30,
+      correctCount: 30,
+      score: 30,
+      answers: [],
+    });
+    assert.ok(first.rewards.some((g) => g.itemId === "loot-egypt-scarab"));
+    assert.ok(first.account.ownedItemIds.includes("loot-egypt-scarab"));
+    assert.ok(first.account.ownedCharacterIds.includes("char-legendary-explorer"));
+
+    store.buyItem(playerId, "level-retry", "money");
+    const second = store.commitRun(playerId, {
+      levelIndex: 1,
+      totalQuestions: 30,
+      correctCount: 10,
+      score: 10,
+      answers: [],
+    });
+    assert.ok(!second.rewards.some((g) => g.reason === "first_clear"));
+  });
+
+  it("buys and selects shop characters", () => {
+    const store = createInMemoryProgressStore(() => 1);
+    const playerId = "demo:char";
+    store.getOrCreate(playerId);
+    store.buyItem(playerId, "char-navigator", "money");
+    store.selectCharacter(playerId, "char-navigator");
+    assert.equal(store.snapshot(playerId).avatar.characterId, "char-navigator");
+    store.unequip(playerId, "shirt");
+    assert.equal(store.snapshot(playerId).avatar.equipped.shirt, undefined);
+  });
+
   it("rejects second commit without retry credit", () => {
     const store = createInMemoryProgressStore(() => 1);
     const playerId = "demo:blocked";

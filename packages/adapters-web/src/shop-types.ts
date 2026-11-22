@@ -1,11 +1,14 @@
 import type {
   AvatarLoadout,
+  CharacterDefinition,
+  RewardGrant,
+  RewardPreview,
   ShopCurrency,
   ShopItem,
   SinglePlayerProgress,
 } from "@mir-games/game-core";
 
-export type { ShopCurrency, ShopItem };
+export type { ShopCurrency, ShopItem, CharacterDefinition, RewardGrant, RewardPreview };
 
 export type AccountSnapshotDto = {
   playerId: string;
@@ -15,6 +18,7 @@ export type AccountSnapshotDto = {
   totalPoints: number;
   moneyBalance: number;
   ownedItemIds: string[];
+  ownedCharacterIds: string[];
   retryCredits: number;
   secondAttemptCount: number;
   championshipParticipated: boolean;
@@ -28,10 +32,14 @@ export type AccountSnapshotDto = {
     totalAttempts: number;
     bestScoreSum: number;
   };
+  /** Present on commit responses. */
+  rewards?: RewardGrant[];
 };
 
 export type ShopCatalogResponse = {
   categories: string[];
   items: ShopItem[];
+  characters: CharacterDefinition[];
+  levelRewardPreviews: RewardPreview[];
   championshipUnlocked: boolean;
 };

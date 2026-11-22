@@ -32,7 +32,7 @@ export type GameCoreEngine = {
  */
 export function createGameCore(ports: GameCorePorts): GameCoreEngine {
   let progress = createEmptyProgress();
-  let avatar: AvatarLoadout = { equipped: {} };
+  let avatar: AvatarLoadout = { characterId: "char-traveler", equipped: {} };
 
   return {
     getProgress() {
